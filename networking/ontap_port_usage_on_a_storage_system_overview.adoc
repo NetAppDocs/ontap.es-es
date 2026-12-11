@@ -33,7 +33,16 @@ El tráfico entrante del sistema de almacenamiento de ONTAP utiliza los siguient
 | Todos los ICMP | Todo | Hacer ping a la instancia 
 
 
+| ESP | N / A | Carga útil de seguridad encapsulada por IPsec 
+
+
 | TCP | 22 | Acceso de shell seguro a la dirección IP de la LIF de gestión del clúster o una LIF de gestión de nodos 
+
+
+| TCP | 23 | Inicio de sesión remoto mediante Telnet (desactivado por defecto) 
+
+
+| TCP | 53 | Sistema de nombres de dominio (DNS) 
 
 
 | TCP | 80 | Acceso de la página web a la dirección IP de la LIF de administración del clúster 
@@ -42,10 +51,13 @@ El tráfico entrante del sistema de almacenamiento de ONTAP utiliza los siguient
 | TCP/UDP | 111 | RPCBIND, llamada de procedimiento remoto para NFS 
 
 
-| UDP | 123 | NTP, Protocolo de hora de red 
+| TCP/UDP | 123 | NTP, Protocolo de hora de red 
 
 
 | TCP | 135 | MSRPC, llamada de procedimiento remoto de Microsoft 
+
+
+| UDP | 137 | Servicio de nombres NetBIOS 
 
 
 | TCP | 139 | NETBIOS-SSN, sesión de servicio de NetBIOS para CIFS 
@@ -60,10 +72,10 @@ El tráfico entrante del sistema de almacenamiento de ONTAP utiliza los siguient
 | TCP | 445 | Servicios de MS Active Domain, Microsoft SMB/CIFS sobre TCP con el marco NetBIOS 
 
 
+| UDP | 500 | IPsec, negociación de Internet Key Exchange (IKEv2) 
+
+
 | TCP/UDP | 635 | Montaje NFS para interactuar con un sistema de archivos remoto como si fuera local 
-
-
-| TCP | 749 | Kerberos 
 
 
 | UDP | 953 | Daemon de nombres 
@@ -87,10 +99,19 @@ El tráfico entrante del sistema de almacenamiento de ONTAP utiliza los siguient
 | UDP | 4049 | RPC de NFS rquotad 
 
 
-| UDP | 4444 | KRB524, Kerberos 524 
+| TCP | 4420 | Acceso NVMe/TCP a través del LIF de datos NVMe/TCP 
+
+
+| UDP | 4444 | Asistencia de hardware de HA 
+
+
+| UDP | 4500 | IPsec, traversal de NAT 
 
 
 | UDP | 5353 | DNS de multidifusión 
+
+
+| TCP | 8009 | Detección de NVMe/TCP 
 
 
 | TCP | 10000 | Backup mediante Network Data Management Protocol (NDMP) 
@@ -103,7 +124,16 @@ El tráfico entrante del sistema de almacenamiento de ONTAP utiliza los siguient
 
 
 | SSL/TLS | 30000 | Acepta conexiones de control seguro NDMP entre el DMA y el servidor NDMP a través de sockets seguros (SSL/TLS).  Los escáneres de seguridad pueden informar una vulnerabilidad en el puerto 30000. 
+
+
+| TCP | 40001 | Testigo CIFS, utilizado por los recursos compartidos SMB de disponibilidad continua (CA) 
+
+
+| TCP | 50000 | TLS, seguridad de la capa de transporte 
 |===
+
+NOTE: Si hay un cortafuegos entre los clientes y la SVM, debe permitir ESP, UDP 500 y UDP 4500 tanto de entrada como de salida para IPsec.
+
 
 
 [[outbound-traffic]]
@@ -144,6 +174,9 @@ Si necesita reglas rígidas para el tráfico saliente, puede utilizar la siguien
 
 ==== Active Directory
 
+
+NOTE: ONTAP utiliza los puertos de origen 1024–65535 para estas conexiones. Los hosts a ambos lados del cortafuegos pueden actuar tanto de cliente como de servidor, por lo que puede que tengas que reflejar estas reglas.
+
 [cols="10,10,30,25,25"]
 |===
 
@@ -151,7 +184,10 @@ Si necesita reglas rígidas para el tráfico saliente, puede utilizar la siguien
 | Protocolo | Puerto | Origen | Destino | Específico 
 
 
-| TCP | 88 | LIF de gestión de nodos, LIF de datos (NFS, CIFS, iSCSI) | Bosque de Active Directory | Autenticación Kerberos V. 
+| TCP | 88 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Bosque de Active Directory | Autenticación Kerberos V. 
+
+
+| UDP | 135 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Controlador de dominio | Llamada a procedimiento remoto (RPC) de Microsoft 
 
 
 | UDP | 137 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Bosque de Active Directory | Servicio de nombres NetBIOS 
@@ -172,13 +208,19 @@ Si necesita reglas rígidas para el tráfico saliente, puede utilizar la siguien
 | TCP | 445 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Bosque de Active Directory | Microsoft SMB/CIFS sobre TCP con trama NetBIOS 
 
 
-| TCP | 464 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Bosque de Active Directory | Cambiar y establecer la contraseña de Kerberos V (SET_CHANGE) 
+| TCP/UDP | 464 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Bosque de Active Directory | Cambio de contraseña de Kerberos (kpasswd) 
 
 
-| UDP | 464 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Bosque de Active Directory | Administración de claves Kerberos 
+| TCP | 636 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Bosque de Active Directory | LDAP seguro (LDAPS). Solo si LDAPS está habilitado. 
 
 
 | TCP | 749 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Bosque de Active Directory | Cambiar y establecer la contraseña de Kerberos V (RPCSEC_GSS) 
+
+
+| TCP | 3268 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Controlador de dominio | Catálogo global de Microsoft 
+
+
+| TCP | 3269 | LIF de gestión de nodos, LIF de datos (NFS, CIFS) | Controlador de dominio | Catálogo global de Microsoft a través de LDAP/SSL 
 |===
 
 
@@ -204,7 +246,7 @@ Si necesita reglas rígidas para el tráfico saliente, puede utilizar la siguien
 | Protocolo | Puerto | Origen | Destino | Específico 
 
 
-| TCP/UDP | 162 | LIF de gestión de nodos | Servidor de supervisión | Supervisión mediante capturas SNMP 
+| UDP | 162 | LIF de gestión de nodos | Servidor de supervisión | Supervisión mediante capturas SNMP 
 |===
 
 
@@ -218,6 +260,9 @@ Si necesita reglas rígidas para el tráfico saliente, puede utilizar la siguien
 
 
 | TCP | 11104 | LIF de interconexión de clústeres | LIF de interconexión de clústeres de ONTAP | Gestión de sesiones de comunicación de interconexión de clústeres para SnapMirror 
+
+
+| TCP | 11105 | LIF de interconexión de clústeres | LIF de interconexión de clústeres de ONTAP | Transferencia bidireccional de datos de SnapMirror mediante LIF entre clústeres 
 |===
 
 
@@ -233,7 +278,7 @@ Si necesita reglas rígidas para el tráfico saliente, puede utilizar la siguien
 | TCP | 25 | LIF de gestión de nodos | Servidor de correo | Alertas SMTP, que se pueden utilizar para AutoSupport 
 
 
-| UDP | 53 | LIF de gestión de nodos y LIF de datos (NFS, CIFS) | DNS | DNS 
+| TCP/UDP | 53 | LIF de gestión de nodos y LIF de datos (NFS, CIFS) | DNS | DNS 
 
 
 | UDP | 67 | LIF de gestión de nodos | DHCP | Servidor DHCP 
